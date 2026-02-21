@@ -1,70 +1,161 @@
-# Getting Started with Create React App
+# Database Query Builder
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Ứng dụng Query Builder với phân quyền theo role (Viewer, Developer, Admin).
 
-## Available Scripts
+## Yêu cầu
 
-In the project directory, you can run:
+- Node.js >= 14
+- PostgreSQL đang chạy trên localhost:5432
+- Database tên `energise` đã được tạo
 
-### `npm start`
+## Cài đặt
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+### 1. Cài đặt dependencies
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+```bash
+# Server
+cd server
+npm install
 
-### `npm test`
+# Client
+cd ../client
+npm install
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### 2. Cấu hình Database
 
-### `npm run build`
+Đảm bảo PostgreSQL đang chạy và tạo database:
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```bash
+createdb energise
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Hoặc trong psql:
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```sql
+CREATE DATABASE energise;
+```
 
-### `npm run eject`
+### 3. Tạo schema và sample data
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+```bash
+cd server
+node create-schema-energies.js
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Script này sẽ:
+- Tạo schema `energies` trong database `energise`
+- Tạo 3 tables: `users`, `orders`, `products`
+- Insert sample data vào các tables
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+### 4. Cấu hình môi trường
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+File `server/.env` đã được cấu hình sẵn:
+```
+DB_TYPE=pg
+DB_HOST=localhost
+DB_USER=default
+DB_PASSWORD=secret
+DB_NAME=energise
+DB_SCHEMA=energies
+DB_PORT=5432
+```
 
-## Learn More
+Cập nhật thông tin kết nối nếu cần.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## Khởi động
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+### Terminal 1 - Server
 
-### Code Splitting
+```bash
+cd server
+node index.js
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+Server sẽ chạy tại: http://localhost:6001
 
-### Analyzing the Bundle Size
+### Terminal 2 - Client
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+```bash
+cd client
+npm start
+```
 
-### Making a Progressive Web App
+Client sẽ chạy tại: http://localhost:3000
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+## Tài khoản demo
 
-### Advanced Configuration
+- **Viewer**: `viewer` / `viewer123`
+  - Chỉ xem reports đã lưu
+  
+- **Developer**: `developer` / `dev123`
+  - Xem tables, tạo query, execute SQL
+  
+- **Admin**: `admin` / `admin123`
+  - Toàn quyền
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+## Tính năng
 
-### Deployment
+### Admin/Developer
+- Xem danh sách tables trong sidebar
+- Kéo thả tables vào query builder
+- Tạo JOIN (INNER, LEFT, RIGHT, FULL OUTER)
+- Tạo filters động
+- Viết SQL query tùy chỉnh
+- Execute query và xem kết quả
+- Kết quả tự động lưu vào `server/reports/`
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+### Viewer
+- Xem danh sách reports đã lưu trong sidebar
+- Click vào report để xem chi tiết
+- Không thể tạo query mới
 
-### `npm run build` fails to minify
+## Cấu trúc
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```
+.
+├── client/                 # React frontend
+│   ├── src/
+│   │   ├── components/    # React components
+│   │   ├── App.js
+│   │   └── App.css
+│   └── package.json
+│
+├── server/                # Node.js backend
+│   ├── db.js             # Database connection
+│   ├── index.js          # Express server
+│   ├── .env              # Environment variables
+│   ├── reports/          # Saved query results
+│   └── package.json
+│
+└── README.md
+```
+
+## Troubleshooting
+
+### Database connection timeout
+
+Kiểm tra:
+1. PostgreSQL có đang chạy không: `pg_isready`
+2. Database `energise` đã được tạo chưa
+3. Schema `energies` đã được tạo chưa: chạy `node create-schema-energies.js`
+4. Thông tin đăng nhập trong `server/.env` có đúng không
+
+### Sidebar không hiển thị tables
+
+1. Đảm bảo server đang chạy
+2. Kiểm tra console browser để xem lỗi
+3. Chạy lại `node create-schema-energies.js` để tạo schema và tables
+4. Kiểm tra API: `curl http://localhost:6001/api/tables`
+
+### CORS errors
+
+Đảm bảo server đang chạy trên port 6001 và client trên port 3000.
+
+### Schema không tồn tại
+
+Nếu gặp lỗi "schema does not exist", chạy:
+```bash
+cd server
+node create-schema-energies.js
+```
